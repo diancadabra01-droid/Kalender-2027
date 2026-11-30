@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalender Alam 2027</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#17654b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#10231b;color:#fff}
+:root{--glass:rgba(9,28,24,.72);--line:rgba(255,255,255,.22)}
+main{max-width:520px;margin:auto;min-height:100vh;padding:16px;background-size:cover;background-position:center;transition:background-image .3s}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 2px 14px}
+h1{font-size:24px;margin:0;text-shadow:0 2px 10px #000} .subtitle{font-size:12px;opacity:.85}
+button{border:0;color:white;background:rgba(255,255,255,.18);border-radius:12px;padding:9px 12px;font-size:16px;cursor:pointer}
+button:active{transform:scale(.98)}.panel{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;backdrop-filter:blur(8px)}
+.monthrow{display:flex;justify-content:space-between;align-items:center;margin:5px 0 12px}.monthrow strong{font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.dow,.day{min-height:42px;text-align:center;padding:5px 1px;border-radius:10px}.dow{font-size:11px;opacity:.8}.day{background:rgba(255,255,255,.13);font-size:13px;position:relative;border:1px solid transparent}.day.other{opacity:.35}.day.todaypick{outline:2px solid #fff}.day .pasaran{display:block;font-size:9px;opacity:.85}.day .dot{height:5px;width:5px;border-radius:50%;margin:2px auto 0;background:#fff}.day.red{background:rgba(255,65,65,.32)}.day.purple{background:rgba(217,70,239,.4)}.day.blue{background:rgba(37,99,235,.48)}.day.green{background:rgba(22,163,74,.4)}.day.orange{background:rgba(217,119,6,.45)}
+.legend{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;margin-top:12px}.legend span{display:flex;align-items:center;gap:4px}.sw{width:10px;height:10px;border-radius:3px}
+h2{font-size:17px;margin:0 0 8px}.event{padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.13);margin:7px 0;border-left:4px solid #ddd}.event small{opacity:.8;display:block}.empty{opacity:.7;font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row button{flex:1}.themes button{font-size:12px}.add{background:#16784f}.remove{background:rgba(255,70,70,.4);padding:4px 8px;font-size:12px}
+input,select{padding:10px;border-radius:10px;border:1px solid #aaa;background:#fff;color:#222;min-width:0;font:inherit}input{flex:1;width:100%}select{width:100%}form{display:grid;gap:8px}.hint{font-size:11px;opacity:.8}
+</style>
+</head>
+<body><main id="app">
+<header><div><h1>🌿 Kalender Alam</h1><div class="subtitle">Masehi • Jawa • Hari penting</div></div><button id="home">2027</button></header>
+<section class="panel">
+<div class="monthrow"><button id="prev">‹</button><strong id="monthtitle"></strong><button id="next">›</button></div>
+<div class="grid" id="calendar"></div>
+<div class="legend"><span><i class="sw" style="background:#ef4444"></i>Libur nasional*</span><span><i class="sw" style="background:#d946ef"></i>Ulang tahun</span><span><i class="sw" style="background:#2563eb"></i>Pajak</span><span><i class="sw" style="background:#16a34a"></i>Cuti bersama*</span><span><i class="sw" style="background:#d97706"></i>Lainnya</span></div>
+</section>
+<section class="panel" id="details"><h2 id="selectedtitle"></h2><div id="selectedinfo"></div></section>
+<section class="panel"><h2>🖼️ Tema alam</h2><div class="row themes">
+<button data-theme="mountain">⛰️ Gunung</button><button data-theme="forest">🌲 Hutan</button><button data-theme="lake">🏞️ Danau</button><button data-theme="rice">🌾 Sawah</button><button id="photo">📷 Foto saya</button><button id="install" style="display:none">⬇️ Pasang</button><input id="photoInput" type="file" accept="image/*" style="display:none">
+</div><p class="hint">Pilih tema latar belakang. Kalender ini menyimpan tema dan catatan di perangkat/browser ini.</p></section>
+<section class="panel"><h2>➕ Tambah catatan tanggal</h2><form id="eventform"><input id="eventdate" type="date" required><input id="eventname" placeholder="Nama acara / catatan" required><select id="eventtype"><option value="orange">Lainnya (oranye)</option><option value="purple">Ulang tahun (ungu)</option><option value="blue">Pajak kendaraan (biru)</option><option value="red">Libur nasional (merah)</option><option value="green">Cuti bersama (hijau)</option></select><button class="add">Simpan catatan</button></form></section>
+<p class="hint">* Daftar libur nasional/cuti bersama resmi 2027 perlu diperbarui setelah penetapan pemerintah. Kalender Jawa/pasaran ditampilkan sebagai perhitungan siklus pasaran.</p>
+</main>
+<script>
+const monthNames=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const weekdays=['Min','Sen','Sel','Rab','Kam','Jum','Sab'], markets=['Legi','Pahing','Pon','Wage','Kliwon'];
+// Anchor: 1 Jan 2025 = Rabu Pon. Market index Pon=2.
+const anchor=new Date(2025,0,1), anchorMarket=2;
+function pasaran(d){let n=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-anchor)/86400000);return markets[((anchorMarket+n)%5+5)%5]}
+let events={
+'2027-05-04':[{name:'Ulang Tahun Mama',type:'purple'}],
+'2027-05-08':[{name:'Ulang Tahun Twins',type:'purple'}],
+'2027-05-14':[{name:'Ulang Tahun Ayah',type:'purple'}],
+'2027-03-31':[{name:'Pajak 5 Tahunan Scoopy Biru',type:'blue'}],
+'2027-04-14':[{name:'Pajak Scoopy Merah',type:'blue'}],
+'2027-05-03':[{name:'Pajak Mobil',type:'blue'}],
+'2027-11-13':[{name:'Pajak Beat',type:'blue'}],
+'2027-01-01':[{name:'Tahun Baru Masehi',type:'red'}],
+'2027-05-01':[{name:'Hari Buruh Internasional',type:'red'}],
+'2027-06-01':[{name:'Hari Lahir Pancasila',type:'red'}],
+'2027-08-17':[{name:'Hari Kemerdekaan RI',type:'red'}],
+'2027-12-25':[{name:'Hari Natal',type:'red'}]
+};
+try{let stored=JSON.parse(localStorage.getItem('kalender-events-27')||'{}');for(const k in stored){events[k]=stored[k]}}catch(e){}
+let year=2027,month=0,selected='2027-01-01';
+const themes={
+mountain:'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=85',
+forest:'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1200&q=85',
+lake:'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1200&q=85',
+rice:'https://images.unsplash.com/photo-1533050487297-09b6e5c9c7b2?auto=format&fit=crop&w=1200&q=85'
+};
+function setTheme(t){localStorage.setItem('kalender-theme-27',t);document.getElementById('app').style.backgroundImage=`linear-gradient(#071b1b66,#071b1b88),url('${themes[t]}')`}
+function key(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function render(){document.getElementById('monthtitle').textContent=monthNames[month]+' '+year;
+const cal=document.getElementById('calendar');cal.innerHTML='';weekdays.forEach(x=>{let el=document.createElement('div');el.className='dow';el.textContent=x;cal.append(el)});
+let first=new Date(year,month,1),start=new Date(year,month,1-first.getDay());let today=new Date();
+for(let i=0;i<42;i++){let d=new Date(start);d.setDate(start.getDate()+i);let k=key(d),ev=events[k]||[],types=[...new Set(ev.map(x=>x.type))],cls=types[0]||'';let el=document.createElement('button');el.className='day '+(d.getMonth()!=month?'other ':'')+(cls)+' '+(k===selected?'todaypick':'');el.innerHTML=`${d.getDate()}<span class="pasaran">${pasaran(d)}</span>${ev.length?'<span class="dot"></span>':''}`;el.onclick=()=>{selected=k;render();showDetails()};cal.append(el)}
+showDetails()}
+function showDetails(){let d=new Date(selected+'T12:00:00');document.getElementById('selectedtitle').textContent=`${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()} • ${weekdays[d.getDay()]} ${pasaran(d)}`;let ev=events[selected]||[];let box=document.getElementById('selectedinfo');box.innerHTML=ev.length?ev.map((e,i)=>`<div class="event" style="border-color:${color(e.type)}">${e.name}<button class="remove" style="float:right" onclick="deleteEvent('${selected}',${i})">hapus</button></div>`).join(''):'<div class="empty">Tidak ada catatan untuk tanggal ini.</div>';document.getElementById('eventdate').value=selected}
+function color(t){return {red:'#ef4444',purple:'#d946ef',blue:'#2563eb',green:'#16a34a',orange:'#d97706'}[t]||'#ddd'}
+function deleteEvent(k,i){events[k].splice(i,1);save();render()}
+function save(){localStorage.setItem('kalender-events-27',JSON.stringify(events))}
+document.getElementById('prev').onclick=()=>{month--;if(month<0){month=11;year--}render()};
+document.getElementById('next').onclick=()=>{month++;if(month>11){month=0;year++}render()};
+document.getElementById('home').onclick=()=>{year=2027;month=0;selected='2027-01-01';render()};
+document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>setTheme(b.dataset.theme));
+document.getElementById('eventform').onsubmit=e=>{e.preventDefault();let k=document.getElementById('eventdate').value;events[k]??=[];events[k].push({name:document.getElementById('eventname').value,type:document.getElementById('eventtype').value});save();selected=k;let d=new Date(k+'T12:00:00');year=d.getFullYear();month=d.getMonth();document.getElementById('eventname').value='';render()};
+setTheme(localStorage.getItem('kalender-theme-27')||'mountain');render();
+</script></body></html>
